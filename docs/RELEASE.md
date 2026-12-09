@@ -1,24 +1,10 @@
-# Release checklist
+# ScanNova release checklist
 
-## Source
+- Start from a clean checkout in the [ScanNova repository](https://github.com/ANXHUMANBOT/ScanNova). Match the release tag to the intended application version.
+- Use JDK 21, Android SDK Platform 36, and the checked-in Gradle wrapper. Run the unit tests and build the release APKs.
+- Review the signing configuration before publishing. The current release build uses the local debug signing configuration. Keep distribution signing keys and credentials outside the repository.
+- Verify installation and updates, camera capture, photo and PDF import, OCR, document search, and exports on physical devices.
+- Inspect the merged release manifest. ScanNova requests camera access and optional notifications. Check that the build has no Internet permission.
+- Review the artifacts and release notes before publishing. The [GitHub Actions workflow](../.github/workflows/build.yml) builds release APKs and attaches them to releases for `v*` tags.
 
-- Publish the release from a clean working tree.
-- Create the `v2.1` tag from the exact source used for the release build.
-- Keep all source dependencies pinned to immutable versions or tags.
-- Keep the upstream repository publicly accessible.
-
-## Android
-
-- Build with the checked-in Gradle wrapper.
-- Use JDK 17.
-- Build with Android SDK 36.
-- Verify camera capture, import, PDF export, OCR, document search and local storage on physical devices.
-- Confirm that the release manifest requests only the camera permission.
-
-## F-Droid
-
-- Run `fdroid build --verbose com.rebelroot.docscanner` from a current fdroiddata checkout.
-- Run the license and source scanners.
-- Verify that all source dependencies are built from source or obtained through approved F-Droid source libraries.
-- Confirm that there are no proprietary SDKs, tracking libraries, advertising SDKs, embedded secrets or hidden network services.
-- Check reproducibility before submission.
+The [upstream F-Droid notes](F-DROID.md) describe the original DocScannerPro packaging.

@@ -7,7 +7,7 @@ android {
   namespace = "com.rebelroot.docscannerpro"
   compileSdk = 36
   defaultConfig {
-    applicationId = "com.rebelroot.docscannerpro"
+    applicationId = "com.scanova.app"
     minSdk = 24
     targetSdk = 36
     versionCode = 2

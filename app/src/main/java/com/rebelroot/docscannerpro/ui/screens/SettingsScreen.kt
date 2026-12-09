@@ -48,11 +48,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rebelroot.docscannerpro.BuildConfig
+import com.rebelroot.docscannerpro.R
 import com.rebelroot.docscannerpro.ui.viewmodel.DocumentViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -199,7 +203,7 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Doc Scanner Pro is free and open source. If the app is useful to you, you can support its continued development.",
+                            text = stringResource(R.string.support_upstream),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -229,7 +233,12 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Doc Scanner Pro 2.1\nBuilt with Kotlin, Jetpack Compose, CameraX, Room, OpenCV, ZXing, and Tesseract4Android.",
+                            text = stringResource(
+                                R.string.app_about,
+                                stringResource(R.string.app_name),
+                                BuildConfig.VERSION_NAME,
+                                stringResource(R.string.app_tagline)
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -300,6 +309,10 @@ fun SettingsScreen(
         )
     }
     if (showLicensesDialog) {
+        val assets = LocalContext.current.assets
+        val mitLicense = remember(assets) {
+            assets.open("licenses/LICENSE").bufferedReader().use { it.readText() }
+        }
         AlertDialog(
             onDismissRequest = { showLicensesDialog = false },
             title = { Text("Open Source Licenses") },
@@ -308,6 +321,7 @@ fun SettingsScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Text(mitLicense, style = MaterialTheme.typography.bodySmall)
                     Text(
                         text = """
                             Apache License 2.0:

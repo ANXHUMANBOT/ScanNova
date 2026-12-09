@@ -1,208 +1,72 @@
-# Doc Scanner Pro
+# ScanNova
 
-Doc Scanner Pro is an offline-first Android application for capturing, processing, organizing and exporting physical documents.
+**Your documents. Digitized. Organized. Private.**
 
-It is designed as a local document workstation rather than a cloud service. Scans, OCR results, notes, metadata and exports remain on the device unless the user explicitly chooses an Android share, export or print action.
+![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
+![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-357E4A?logo=android&logoColor=white)
+[![MIT License](https://img.shields.io/badge/License-MIT-6366F1)](LICENSE)
+![Offline](https://img.shields.io/badge/Works-offline-475569)
 
-## Features
+ScanNova turns paper documents into searchable, shareable files on Android. Capture pages with the camera or import existing photos and PDFs, organize them in a local library, and export them when needed. Image processing and text recognition run on your device.
 
-### Capture
+## What you can do
 
-- Automatic and manual document capture
-- Single-page and multi-page scanning
-- Import from Android Photo Picker and document providers
-- Document, book, receipt, ID card and business-card workflows
-- QR and barcode recognition
-- Flash control and capture guidance
+| Workflow | Features |
+| --- | --- |
+| Capture | Scan single or multiple pages with automatic edge detection or manual capture. Split open-book spreads into two pages. Scan documents, receipts, ID cards, business cards, QR codes, and barcodes. |
+| Edit | Correct perspective, adjust the crop, rotate pages, and apply grayscale or black-and-white filters. |
+| Read and organize | Extract and edit text with on-device English and Hindi OCR. Use folders, tags, favorites, and local search across document titles and recognized text. |
+| Export and share | Make image-only or searchable PDFs, DOCX files, plain text, and Markdown. |
+| Work with existing PDFs | Combine or split files, extract pages, convert between images and PDFs, compress files, or add a PDF password. |
 
-### Book scanning
+## Screenshots
 
-Book mode is designed for open spreads. It detects the spread, applies perspective correction, separates the two pages and keeps them in a single scan session. The processing layer is structured so stronger curvature-aware dewarping can be added without changing document storage.
+These repository screenshots show the library, scanner, and favorites in an earlier build. The current theme and navigation may differ.
 
-### Image processing
+| Document library | Camera scanner | Favorites |
+| :---: | :---: | :---: |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-library.png" alt="Document library empty state" width="220"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-scanner.png" alt="Scanner viewfinder and capture controls" width="220"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-favorites.png" alt="Favorites empty state" width="220"> |
 
-- Perspective correction
-- Four-corner cropping
-- Rotation
-- Grayscale
-- Black and white conversion
-- Contrast and brightness adjustment
-- Document enhancement
-- Shadow reduction
-- Non-destructive editing where supported
+## Install and build on Windows
 
-### OCR
+You’ll need Android Studio, JDK 21 for the Gradle daemon, and Android SDK Platform 36. ScanNova runs on Android 7.0 (API 24) and later. The first build needs network access to resolve the Gradle distribution and project dependencies.
 
-OCR runs locally using Tesseract 5 through Tesseract4Android. English and Hindi trained data are bundled with the application so the initial OCR workflows do not require network access.
+```powershell
+git clone https://github.com/ANXHUMANBOT/ScanNova.git
+cd ScanNova
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:testDebugUnitTest
+```
 
-The OCR layer is isolated behind `OcrEngine`, allowing additional language packs and processing strategies to be introduced without coupling the rest of the document system to a particular OCR implementation.
+Open the cloned folder in Android Studio, sync the project, select the **app** configuration and an emulator or phone, then click **Run**. With Android SDK Platform-Tools on your PATH, you can also install the universal debug APK on a connected device.
 
-### PDF and export
+```powershell
+adb install -r .\app\build\outputs\apk\debug\app-universal-debug.apk
+```
 
-- Single-page and multi-page PDF creation
-- Searchable PDF output
-- PDF page reordering
-- PDF merge and split operations
-- Page extraction
-- OCR text export
-- Text and Markdown export
-- DOCX generation
-- CSV and JSON export paths
+The application ID is `com.scanova.app`. Android installs it alongside the upstream app. Scans and settings stored in the upstream app’s private storage stay with that installation.
 
-### Organization
+## Technology and architecture
 
-- Recent documents
-- Folders
-- Favorites
-- Tags
-- Private local vault
-- List and grid views
-- Sorting and filtering
-- Local full-text search
-- Contextual document actions
+| Layer | Implementation |
+| --- | --- |
+| UI and state | Kotlin, Jetpack Compose, Material 3, Navigation Compose, ViewModels, and Coroutines/Flow |
+| Capture and processing | CameraX for capture and frame analysis, OpenCV for document geometry and image processing, and ZXing for barcode decoding |
+| OCR | Tesseract4Android with bundled English and Hindi language data |
+| Storage | Room for document metadata, Android app-private files for scans, and DataStore for QR history |
+| PDF and export | Android PDF APIs and PDFBox-Android for PDF creation and tools, with dedicated exporters for DOCX and text formats |
+
+The `app` module is organized into `ui/` and `core/` under the original Kotlin namespace. Compose screens route user actions to ViewModels. The core processing components handle detection, perspective correction, enhancements, and OCR. The repository and file storage layer persist scans locally, and exporters prepare files for Android sharing.
 
 ## Privacy
 
-The application does not require an account, cloud storage, application backend, analytics SDK or advertising SDK. No account, cloud service or Internet permission is required.
+ScanNova does not request the Internet permission and has no account, cloud sync, advertising, or analytics service. Capture, processing, OCR, and library search happen on the device. Camera access enables capture, and optional notifications expose shortcuts to scanner modes. Android sharing and printing can hand documents off to other apps at your direction.
 
-The Android manifest does not request Internet access. Document capture, image processing, OCR and storage are performed locally.
+The vault gates access in the app with a PIN. It does not encrypt the underlying document files. See the [security policy](SECURITY.md) for reporting concerns.
 
-Documents are stored in the application-managed file area with metadata in Room. The private vault uses Android Keystore-backed security primitives.
+## Attribution and license
 
-## Architecture
+ScanNova is based on [DocScannerPro](https://github.com/REBEL-ROOT/DocScannerPro) by **REBEL-ROOT**, credited as REBELROOT in the original copyright notice. The original [MIT license](LICENSE) is included in the repository and APK. See the [third-party notices](docs/THIRD_PARTY_LICENSES.md) and [changelog](CHANGELOG.md) for dependency credits and project modifications.
 
-```text
-app
-├── core
-│   ├── cv
-│   ├── database
-│   ├── export
-│   ├── model
-│   ├── ocr
-│   └── security
-└── ui
-    ├── navigation
-    ├── screens
-    ├── theme
-    └── viewmodel
-```
-
-The main processing path is:
-
-```text
-CameraX
-  -> frame analysis
-  -> document geometry detection
-  -> perspective correction
-  -> image enhancement
-  -> OCR
-  -> document storage
-  -> PDF / document export
-```
-
-## Technology
-
-- Kotlin
-- Jetpack Compose
-- Material 3
-- CameraX
-- OpenCV
-- Tesseract 5
-- Tesseract4Android
-- ZXing Core
-- Room
-- DataStore
-- Android Keystore
-- Kotlin Coroutines
-
-Third-party licensing information is maintained in `docs/THIRD_PARTY_LICENSES.md`.
-
-## Build
-
-### Requirements
-
-- Android Studio with an Android SDK
-- JDK 17
-- Android SDK 36
-- Android NDK 27.2.12479018 for the Tesseract4Android build
-
-### OCR dependency for a normal developer checkout
-
-The official F-Droid build obtains Tesseract4Android as an F-Droid source library and compiles it before building the application. A normal developer checkout can use the same source project by publishing the library to the local Maven repository first.
-
-A convenient setup is to keep the pinned Tesseract4Android source under `third_party/Tesseract4Android` and run:
-
-```bash
-cd third_party/Tesseract4Android
-./gradlew :tesseract4android:publishToMavenLocal
-cd ../..
-./gradlew assembleDebug
-```
-
-The application resolves the resulting `cz.adaptech:tesseract4android:4.9.0` artifact from `mavenLocal()`. For ordinary local Android Studio builds, Tesseract4Android is resolved from its published 4.9.0 JitPack coordinate; F-Droid builds force the source-built local Maven coordinate.
-
-### Build the application
-
-```bash
-./gradlew assembleDebug
-```
-
-```bash
-./gradlew assembleRelease
-```
-
-### Tests
-
-```bash
-./gradlew test
-```
-
-```bash
-./gradlew connectedCheck
-```
-
-## F-Droid
-
-The project uses ZXing for barcode recognition and Tesseract4Android for OCR.
-
-The official F-Droid metadata builds Tesseract4Android from source through the existing `tesseract4android` F-Droid source library before building the application. No prebuilt Tesseract AAR is required in the source tree.
-
-The application requests only the camera permission and contains no Internet permission, sign-in flow, cloud integration, analytics or advertising SDK.
-
-The project is structured for an upstream F-Droid submission. The final F-Droid merge request must still be built and reviewed by F-Droid from the public upstream repository.
-
-Packaging files are in `fdroid/`.
-
-## Release process
-
-Releases are versioned with Git tags. Each release should be built from a clean checkout of the tagged source.
-
-Before publishing:
-
-1. Run the application tests.
-2. Build the release APK.
-3. Validate the scanner and OCR on physical devices.
-4. Run the F-Droid build locally against a current `fdroiddata` checkout.
-5. Check the F-Droid license and source scanners.
-6. Check the reproducibility result.
-7. Publish the exact source tag used for the release.
-
-## Support the project
-
-Doc Scanner Pro is developed as free and open-source software. If it is useful to you, you can support continued development:
-
-https://ko-fi.com/rebelroot
-
-Support is optional and the application remains fully functional without an account, subscription or donation.
-
-## License
-
-Doc Scanner Pro is released under the MIT License. Third-party components retain their own licenses.
-
-## Contributing
-
-See `CONTRIBUTING.md` for development and review guidelines.
-
-## Security
-
-See `SECURITY.md` for vulnerability reporting guidance.
+See [Contributing](CONTRIBUTING.md) to work on ScanNova.

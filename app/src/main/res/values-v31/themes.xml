@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Scanova.Starting" parent="Theme.Scanova">
+        <item name="android:windowSplashScreenBackground">@color/scanova_window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_scanova_splash</item>
+    </style>
+</resources>

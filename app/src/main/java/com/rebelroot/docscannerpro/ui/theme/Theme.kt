@@ -1,24 +1,18 @@
 package com.rebelroot.docscannerpro.ui.theme
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
+import com.rebelroot.docscannerpro.R
+
 private val DarkColorScheme = darkColorScheme(
-    primary = NeutralPrimaryDark,
-    onPrimary = NeutralOnPrimaryDark,
     primaryContainer = NeutralPrimaryContainerDark,
     onPrimaryContainer = NeutralOnPrimaryContainerDark,
-    secondary = NeutralSecondaryDark,
-    onSecondary = NeutralOnSecondaryDark,
     secondaryContainer = NeutralSecondaryContainerDark,
     onSecondaryContainer = NeutralOnSecondaryContainerDark,
-    background = NeutralBackgroundDark,
-    surface = NeutralSurfaceDark,
     onBackground = NeutralTextDark,
     onSurface = NeutralTextDark,
     surfaceVariant = NeutralSurfaceVariantDark,
@@ -26,16 +20,10 @@ private val DarkColorScheme = darkColorScheme(
     outline = NeutralOutlineDark
 )
 private val LightColorScheme = lightColorScheme(
-    primary = NeutralPrimary,
-    onPrimary = NeutralOnPrimary,
     primaryContainer = NeutralPrimaryContainer,
     onPrimaryContainer = NeutralOnPrimaryContainer,
-    secondary = NeutralSecondary,
-    onSecondary = NeutralOnSecondary,
     secondaryContainer = NeutralSecondaryContainer,
     onSecondaryContainer = NeutralOnSecondaryContainer,
-    background = NeutralBackgroundLight,
-    surface = NeutralSurfaceLight,
     onBackground = NeutralTextLight,
     onSurface = NeutralTextLight,
     surfaceVariant = NeutralSurfaceVariantLight,
@@ -43,18 +31,33 @@ private val LightColorScheme = lightColorScheme(
     outline = NeutralOutlineLight
 )
 @Composable
-fun DocScannerTheme(
+fun ScanovaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val brandPrimary = colorResource(R.color.scanova_primary)
+    val brandSecondary = colorResource(R.color.scanova_secondary)
+    val background = colorResource(
+        if (darkTheme) R.color.scanova_dark_background else R.color.scanova_light_background
+    )
+    val colorScheme = if (darkTheme) {
+        DarkColorScheme.copy(
+            primary = brandSecondary,
+            onPrimary = background,
+            secondary = brandSecondary,
+            onSecondary = background,
+            background = background,
+            surface = background
+        )
+    } else {
+        LightColorScheme.copy(
+            primary = brandPrimary,
+            onPrimary = Color.Black,
+            secondary = brandSecondary,
+            onSecondary = NeutralTextLight,
+            background = background,
+            surface = background
+        )
     }
     MaterialTheme(
         colorScheme = colorScheme,

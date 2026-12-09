@@ -1,12 +1,12 @@
 # Security
 
-Doc Scanner Pro is designed to keep document content on the local device.
+ScanNova is designed to keep document content on the local device.
 
 ## Reporting a vulnerability
 
 Do not publish sensitive vulnerability details in a public issue.
 
-Use GitHub Security Advisories for the project repository once enabled. If private reporting is not available, contact the maintainers through the repository's published security contact.
+Use the repository’s [Security tab](https://github.com/ANXHUMANBOT/ScanNova/security) to check whether private vulnerability reporting is available. If needed, contact a maintainer privately before sharing details.
 
 ## Security principles
 
@@ -14,7 +14,7 @@ Use GitHub Security Advisories for the project repository once enabled. If priva
 - No required cloud service
 - No analytics or advertising SDK
 - No document upload service
-- Android Keystore for local vault key material
+- App-private scan files and an in-app PIN gate for the vault
 - Scoped storage and Android system file pickers
 - Minimal runtime permissions
 

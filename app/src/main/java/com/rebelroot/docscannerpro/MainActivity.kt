@@ -20,7 +20,7 @@ import androidx.core.content.ContextCompat
 import com.rebelroot.docscannerpro.notifications.QuickAccessNotification
 import com.rebelroot.docscannerpro.ui.navigation.AppNavigation
 import org.opencv.android.OpenCVLoader
-import com.rebelroot.docscannerpro.ui.theme.DocScannerTheme
+import com.rebelroot.docscannerpro.ui.theme.ScanovaTheme
 import com.rebelroot.docscannerpro.ui.viewmodel.ScanMode
 
 class MainActivity : ComponentActivity() {
@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_Scanova)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         check(OpenCVLoader.initLocal()) { "OpenCV failed to initialize" }
@@ -40,7 +41,7 @@ class MainActivity : ComponentActivity() {
         consumeQuickMode(intent)
         maybeShowQuickAccessNotification()
         setContent {
-            DocScannerTheme(dynamicColor = false) {
+            ScanovaTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

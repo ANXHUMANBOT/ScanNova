@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — ScanNova branding and identity
+
+- Renamed the app to ScanNova and added the tagline “Your documents. Digitized. Organized. Private.” to About and the listing.
+- Changed the installed package to `com.scanova.app`. FileProvider shares use `com.scanova.app.fileprovider`. The original Kotlin namespace is retained for component and resource compatibility.
+- Created a document-and-scanning-frame launcher icon with adaptive, themed, and legacy variants, plus a system splash that follows light and dark mode.
+- Applied indigo `#6366F1`, lavender `#A5B4FC`, light `#F8FAFC`, and dark `#10121A` to the existing theme and launch resources.
+- Updated Fastlane metadata and bundled the original MIT license in the APK. Added upstream attribution to About.
+- Rewrote the README, aligned repository and listing metadata, and separated upstream F-Droid guidance from ScanNova release instructions.
+- ScanNova installs separately from Doc Scanner Pro. Existing app-private documents and settings stay with the original app.
+
 ## 1.1
 
 - Added a native Ko-fi support link in Settings.

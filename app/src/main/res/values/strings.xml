@@ -1,3 +1,7 @@
 <resources>
-    <string name="app_name">Doc Scanner Pro</string>
+    <string name="app_name">ScanNova</string>
+    <string name="app_tagline">Your documents. Digitized. Organized. Private.</string>
+    <string name="app_about">%1$s %2$s — Intelligent Document Scanner\n%3$s\n\nBased on Doc Scanner Pro by REBELROOT (MIT License). Built with Kotlin, Jetpack Compose, CameraX, Room, OpenCV, ZXing, and Tesseract4Android.</string>
+    <string name="camera_permission_explanation">ScanNova uses your camera to capture and detect paper documents, receipts, and ID cards completely offline on your device.</string>
+    <string name="support_upstream">ScanNova is free and open source. You can support REBELROOT, the developer of the original Doc Scanner Pro project.</string>
 </resources>

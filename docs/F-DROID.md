@@ -1,23 +1,7 @@
-# F-Droid release
+# Upstream F-Droid packaging
 
-## Requirements
+The original DocScannerPro project by REBEL-ROOT maintained the recipe at [`fdroid/com.rebelroot.docscannerpro.yml`](../fdroid/com.rebelroot.docscannerpro.yml). It records builds for the upstream package ID and source repository. Its Tesseract4Android 4.9.0 source-library step publishes the dependency to local Maven before building the app.
 
-The release is intended to be built entirely from source. Runtime dependencies are free software, and no network service is required by the application.
+ScanNova uses `com.scanova.app`. A ScanNova submission would require its own recipe pinned to ScanNova source, followed by F-Droid lint, scan, isolated build, reproducibility checks, and maintainer review.
 
-Tesseract4Android 4.9.0 is referenced as an F-Droid source library. The F-Droid build compiles the library from its source before assembling the application.
-
-## Release process
-
-1. Update the application version and version code.
-2. Run the test suite and release checks.
-3. Create an annotated `v<version>` tag.
-4. Push the commit and tag to the public source repository.
-5. Record the full commit hash in `fdroid/com.rebelroot.docscanner.yml`.
-6. Run F-Droid lint, scan and build checks in a configured build environment.
-7. Submit the metadata file to the F-Droid `fdroiddata` repository.
-
-The upstream repository does not ship generated APKs as source artifacts. F-Droid builds the APK from the public revision referenced by its metadata.
-
-## Donations
-
-The project publishes its donation page at https://ko-fi.com/rebelroot. The F-Droid metadata includes this HTTPS donation link, and the same link is available from the application Settings screen.
+See the [upstream audit](F-DROID_AUDIT.md), [status notes](F-DROID_STATUS.md), and [recipe directory](../fdroid/README.md).

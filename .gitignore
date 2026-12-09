@@ -15,4 +15,12 @@
 .cxx
 local.properties
 .env
-debug.keystore
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.key
+keystore.properties
+signing.properties

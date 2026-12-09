@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for contributing to Doc Scanner Pro.
+Thank you for contributing to ScanNova.
 
 ## Development principles
 
@@ -12,12 +12,8 @@ Prefer small, cohesive changes. Keep presentation, document processing, persiste
 
 Run:
 
-```bash
-./gradlew test
-```
-
-```bash
-./gradlew lint
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug
 ```
 
 Review the release build when a change affects packaging, permissions, native libraries or document processing.

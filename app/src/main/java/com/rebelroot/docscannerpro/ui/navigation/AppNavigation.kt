@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,6 +38,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.rebelroot.docscannerpro.R
 import com.rebelroot.docscannerpro.ui.screens.DocumentDetailScreen
 import com.rebelroot.docscannerpro.ui.screens.FilterAndEditScreen
 import com.rebelroot.docscannerpro.ui.screens.HomeScreen
@@ -302,7 +304,7 @@ fun CameraPermissionRationale(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Doc Scanner Pro uses your camera to capture and detect paper documents, receipts, and ID cards completely offline on your device.",
+                    text = stringResource(R.string.camera_permission_explanation),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.outline

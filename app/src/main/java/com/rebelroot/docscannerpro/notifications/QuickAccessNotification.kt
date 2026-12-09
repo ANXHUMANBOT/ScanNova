@@ -60,8 +60,8 @@ object QuickAccessNotification {
         }
 
         val notification: Notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Doc Scanner Pro")
+            .setSmallIcon(R.drawable.ic_scanova_notification)
+            .setContentTitle(context.getString(R.string.app_name))
             .setContentText("Quick actions: scan a document, a code, or photos to PDF")
             .setContentIntent(contentIntent)
             .setOngoing(false)

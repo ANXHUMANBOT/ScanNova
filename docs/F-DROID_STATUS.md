@@ -1,23 +1,7 @@
-# F-Droid Readiness
+# F-Droid packaging status
 
-The release is designed for the official F-Droid repository.
+The repository carries the upstream DocScannerPro recipe for `com.rebelroot.docscannerpro`. ScanNova uses `com.scanova.app` and would require a separate recipe and review.
 
-## Dependency policy
+The upstream recipe uses the Tesseract4Android 4.9.0 source library to prepare OCR. The English and Hindi trained data are bundled under `app/src/main/assets/tessdata/` and covered by the [trained-data license](TESSDATA_APACHE-2.0.txt).
 
-The application has no proprietary runtime SDK, advertising SDK, analytics SDK or cloud service dependency. Barcode recognition uses ZXing Core. OCR uses Tesseract4Android, with the library built from source through the F-Droid source-library mechanism. OpenCV is consumed from Maven Central as free software.
-
-## Network policy
-
-The Android manifest declares only camera access. The application has no Internet permission and does not require an account, server or cloud service.
-
-## Binary assets
-
-OCR language data is bundled under `app/src/main/assets/tessdata/`. The included English and Hindi traineddata files are distributed under the Apache License 2.0. Their license text is included in `docs/TESSDATA_APACHE-2.0.txt`.
-
-## F-Droid metadata
-
-`fdroid/com.rebelroot.docscanner.yml` uses `tesseract4android@4.9.0` as a source library and compiles it during the F-Droid build before assembling the application. This avoids shipping a prebuilt Tesseract binary.
-
-## Submission status
-
-The repository is source-build ready for F-Droid review. Official inclusion still requires the public repository to contain the release tag and the exact full commit hash referenced by the metadata, followed by F-Droid's own lint, scan, isolated build and maintainer review.
+The [ScanNova release checklist](RELEASE.md) covers the GitHub build and release workflow.

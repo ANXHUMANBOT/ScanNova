@@ -1,1 +1,1 @@
-Private offline document scanner, PDF maker and document toolkit
+Intelligent document scanner, offline OCR, and PDF tools
