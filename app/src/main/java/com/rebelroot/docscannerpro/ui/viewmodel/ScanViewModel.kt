@@ -221,8 +221,12 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         if (scanMode.value == ScanMode.QR_BARCODE) {
             viewModelScope.launch(Dispatchers.Default) {
                 val region = cropCenterRegion(bitmap, REGION_FRACTION)
-                val barcodes = barcodeEngine.scanBarcodes(region)
-                if (barcodes.isNotEmpty()) onQrDecoded(barcodes.first())
+                try {
+                    val barcodes = barcodeEngine.scanBarcodes(region)
+                    if (barcodes.isNotEmpty()) onQrDecoded(barcodes.first())
+                } finally {
+                    if (region !== bitmap && !region.isRecycled) region.recycle()
+                }
             }
             return
         }
@@ -245,7 +249,12 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
             captureState.value == CaptureState.Idle
         ) {
             val now = System.currentTimeMillis()
-            val fingerprint = fingerprintOf(cropToQuad(bitmap, result.corners))
+            val crop = cropToQuad(bitmap, result.corners)
+            val fingerprint = try {
+                fingerprintOf(crop)
+            } finally {
+                if (crop !== bitmap && !crop.isRecycled) crop.recycle()
+            }
             val previous = lastCapturedFingerprint
             val isNewContent = previous == null || !PageFingerprint.areSamePage(previous, fingerprint)
             val intervalElapsed = now - lastAutoCaptureAtMillis >= AUTO_CAPTURE_MIN_INTERVAL_MS
@@ -286,19 +295,21 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         captureState.value = CaptureState.Processing
         isProcessing.value = true
         viewModelScope.launch(Dispatchers.Default) {
+            var copy: Bitmap? = null
             try {
-                val copy = try {
+                copy = try {
                     bitmap.copy(Bitmap.Config.ARGB_8888, true)
                 } catch (_: Throwable) {
                     null
-                } ?: run {
+                }
+                val frameSource = copy ?: run {
                     captureState.value = CaptureState.Failed("Not enough memory to process this capture")
                     isProcessing.value = false
                     return@launch
                 }
                 // Cap resolution: camera sensors emit 12-200 MP; beyond ~2560 px it is
                 // wasted on PDF export, slows down every transform, and multiplies OOM risk.
-                val frame = downscaleTo(copy, MAX_PAGE_DIM)
+                val frame = downscaleTo(frameSource, MAX_PAGE_DIM)
                 if (scanMode.value == ScanMode.BOOK) {
                     handleBookCapture(frame)
                     return@launch
@@ -355,12 +366,19 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
                     captureState.value = CaptureState.Idle
                     isProcessing.value = false
                 }
+            } catch (_: OutOfMemoryError) {
+                withContext(Dispatchers.Main) {
+                    captureState.value = CaptureState.Failed("Not enough memory to process this capture")
+                    isProcessing.value = false
+                }
             } catch (t: Throwable) {
                 withContext(Dispatchers.Main) {
                     captureState.value = CaptureState.Failed("Capture failed. Try again.")
                     isProcessing.value = false
                 }
                 Log.e("ScanViewModel", "Capture processing failed", t)
+            } finally {
+                copy?.let { if (!it.isRecycled) it.recycle() }
             }
         }
     }
@@ -368,25 +386,30 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun handleBookCapture(frame: Bitmap) {
         val corners = detectedCorners.value
         val bookPages = bookScanner.processSpread(frame, corners)
-        val drafts = bookPages.map { page ->
-            val enhanced = ImageEnhancer.enhanceColorAndContrast(page, contrast = 1.12f, brightness = 8f)
-            persistDraft(
-                ScannedPageDraft(
-                    originalBitmap = page,
-                    processedBitmap = enhanced,
-                    thumbnail = scaleForThumbnail(enhanced),
-                    corners = QuadCorners.defaultQuad(1f, 1f, 0.01f)
+        try {
+            val drafts = bookPages.map { page ->
+                val enhanced = ImageEnhancer.enhanceColorAndContrast(page, contrast = 1.12f, brightness = 8f)
+                persistDraft(
+                    ScannedPageDraft(
+                        originalBitmap = page,
+                        processedBitmap = enhanced,
+                        thumbnail = scaleForThumbnail(enhanced),
+                        corners = QuadCorners.defaultQuad(1f, 1f, 0.01f)
+                    )
                 )
-            )
-        }
-        withContext(Dispatchers.Main) {
-            capturedPages.value = capturedPages.value + drafts
-            editingPage.value = null
-            detector.reset()
-            lastCapturedFingerprint = fingerprintOf(frame)
-            guidanceMessage.value = "Spread captured • turn the page"
-            captureState.value = CaptureState.Idle
-            isProcessing.value = false
+            }
+            withContext(Dispatchers.Main) {
+                capturedPages.value = capturedPages.value + drafts
+                editingPage.value = null
+                detector.reset()
+                lastCapturedFingerprint = fingerprintOf(frame)
+                guidanceMessage.value = "Spread captured • turn the page"
+                captureState.value = CaptureState.Idle
+                isProcessing.value = false
+            }
+        } finally {
+            bookPages.forEach { if (!it.isRecycled) it.recycle() }
+            if (!frame.isRecycled) frame.recycle()
         }
     }
 
@@ -416,6 +439,9 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
         if (editingPage.value?.id == draft.id) editingPage.value = null
         draft.sessionOrigPath?.let { File(it).delete() }
         draft.sessionProcPath?.let { File(it).delete() }
+        draft.originalBitmap?.let { if (!it.isRecycled) it.recycle() }
+        draft.processedBitmap?.let { if (!it.isRecycled) it.recycle() }
+        draft.thumbnail?.let { if (!it.isRecycled) it.recycle() }
     }
 
     /**
@@ -466,6 +492,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         val persisted = persistDraft(draft)
                         drafts += persisted
+                        if (!bitmap.isRecycled) bitmap.recycle()
                         withContext(Dispatchers.Main) {
                             capturedPages.value = capturedPages.value + persisted
                             guidanceMessage.value = "Importing… ${drafts.size} page(s) added"

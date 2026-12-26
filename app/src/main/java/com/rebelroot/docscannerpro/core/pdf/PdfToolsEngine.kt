@@ -237,9 +237,11 @@ object PdfToolsEngine {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             for (i in 0 until count) {
                 val page = renderer.openPage(i)
+                val pageWidth = page.width
+                val pageHeight = page.height
                 val bitmap = try {
-                    val w = (page.width * scale).toInt().coerceIn(1, 4096)
-                    val h = (page.height * scale).toInt().coerceIn(1, 4096)
+                    val w = (pageWidth * scale).toInt().coerceIn(1, 4096)
+                    val h = (pageHeight * scale).toInt().coerceIn(1, 4096)
                     val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                     bitmap.eraseColor(Color.WHITE)
                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -248,8 +250,8 @@ object PdfToolsEngine {
                     page.close()
                 }
                 val pageInfo = PdfDocument.PageInfo.Builder(
-                    page.width.coerceAtLeast(1),
-                    page.height.coerceAtLeast(1),
+                    pageWidth.coerceAtLeast(1),
+                    pageHeight.coerceAtLeast(1),
                     i + 1
                 ).create()
                 val pdfPage = pdfDoc.startPage(pageInfo)

@@ -29,8 +29,16 @@ interface DocumentDao {
     suspend fun setVaultLocked(id: String, isVaultLocked: Boolean)
     @Query("UPDATE documents SET title = :title, updatedAt = :updatedAt WHERE id = :id")
     suspend fun updateTitle(id: String, title: String, updatedAt: Long = System.currentTimeMillis())
-    @Query("SELECT * FROM documents WHERE title LIKE '%' || :query || '%' OR tagsJson LIKE '%' || :query || '%'")
-    fun searchDocuments(query: String): Flow<List<DocumentEntity>>
+    @Query("SELECT * FROM documents WHERE isVaultLocked = 0 AND (title LIKE '%' || :query || '%' OR tagsJson LIKE '%' || :query || '%' OR type LIKE '%' || :query || '%')")
+    fun searchDocumentsFlow(query: String): Flow<List<DocumentEntity>>
+    @Query("SELECT * FROM documents WHERE isVaultLocked = 0 AND (title LIKE '%' || :query || '%' OR tagsJson LIKE '%' || :query || '%' OR type LIKE '%' || :query || '%')")
+    suspend fun searchDocuments(query: String): List<DocumentEntity>
+    @Query("UPDATE documents SET folderId = :folderId, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateFolder(id: String, folderId: String?, updatedAt: Long = System.currentTimeMillis())
+    @Query("UPDATE documents SET tagsJson = :tagsJson, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateTags(id: String, tagsJson: String, updatedAt: Long = System.currentTimeMillis())
+    @Query("UPDATE documents SET folderId = NULL, updatedAt = :updatedAt WHERE folderId = :folderId")
+    suspend fun clearFolderAssignments(folderId: String, updatedAt: Long = System.currentTimeMillis())
 }
 @Dao
 interface PageDao {
@@ -76,6 +84,8 @@ interface FolderDao {
     fun getAllFolders(): Flow<List<FolderEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFolder(folder: FolderEntity)
+    @Query("UPDATE folders SET name = :name, colorHex = :colorHex, iconName = :iconName WHERE id = :id")
+    suspend fun updateFolder(id: String, name: String, colorHex: String, iconName: String)
     @Query("DELETE FROM folders WHERE id = :id")
     suspend fun deleteFolder(id: String)
 }

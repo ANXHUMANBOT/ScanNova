@@ -141,13 +141,34 @@ class DocumentRepository(
             )
         )
     }
+    suspend fun updateFolder(folder: Folder) = withContext(Dispatchers.IO) {
+        folderDao.updateFolder(folder.id, folder.name, folder.colorHex, folder.iconName)
+    }
+    suspend fun deleteFolder(id: String) = withContext(Dispatchers.IO) {
+        documentDao.clearFolderAssignments(id)
+        folderDao.deleteFolder(id)
+    }
+    suspend fun assignFolder(documentId: String, folderId: String?) = withContext(Dispatchers.IO) {
+        documentDao.updateFolder(documentId, folderId)
+    }
+    suspend fun updateFolder(documentId: String, folderId: String?) = assignFolder(documentId, folderId)
+    suspend fun updateDocumentTags(documentId: String, tags: List<String>) = withContext(Dispatchers.IO) {
+        documentDao.updateTags(documentId, converters.fromStringList(tags))
+    }
+    suspend fun clearFolderAssignments(folderId: String) = withContext(Dispatchers.IO) {
+        documentDao.clearFolderAssignments(folderId)
+    }
     suspend fun searchDocumentsAndPages(query: String): List<Document> = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext emptyList()
+        val matchingDocuments = documentDao.searchDocuments(query)
         val pagesMatching = pageDao.searchPagesByOcr(query)
         val docIdsFromOcr = pagesMatching.map { it.documentId }.toSet()
         val allDocs = mutableMapOf<String, DocumentEntity>()
+        matchingDocuments.forEach { allDocs[it.id] = it }
         docIdsFromOcr.forEach { docId ->
-            documentDao.getDocumentById(docId)?.let { allDocs[it.id] = it }
+            documentDao.getDocumentById(docId)?.let {
+                if (!it.isVaultLocked) allDocs[it.id] = it
+            }
         }
         return@withContext allDocs.values.map { it.toModel() }
     }

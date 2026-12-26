@@ -76,7 +76,11 @@ class PdfToolsViewModel(application: Application) : AndroidViewModel(application
 
     fun setSelection(uris: List<Uri>) {
         val tool = _state.value.tool ?: return
-        val limited = if (tool == PdfToolType.MERGE) uris.take(20) else uris.take(1)
+        val limited = when (tool) {
+            PdfToolType.MERGE -> uris.take(20)
+            PdfToolType.IMAGES_TO_PDF -> uris.take(30)
+            else -> uris.take(1)
+        }
         _state.value = _state.value.copy(
             selectedUris = limited,
             resultFiles = emptyList(),

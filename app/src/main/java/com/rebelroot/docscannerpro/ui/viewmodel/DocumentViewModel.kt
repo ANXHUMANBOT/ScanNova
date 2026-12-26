@@ -3,6 +3,7 @@ import android.app.Application
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.graphics.Bitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rebelroot.docscannerpro.core.cv.FileStorageManager
@@ -23,6 +24,9 @@ import com.rebelroot.docscannerpro.core.model.StructuredReceipt
 import com.rebelroot.docscannerpro.core.ocr.DocumentUnderstanding
 import com.rebelroot.docscannerpro.core.ocr.OcrEngineProvider
 import com.rebelroot.docscannerpro.core.security.VaultManager
+import com.rebelroot.docscannerpro.core.AppSettings
+import com.rebelroot.docscannerpro.core.OcrLanguages
+import com.rebelroot.docscannerpro.core.model.Folder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,6 +34,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -43,6 +50,12 @@ enum class CategoryFilter {
     FAVORITES,
     VAULT
 }
+private data class SearchFilters(
+    val query: String,
+    val matches: List<Document>,
+    val category: CategoryFilter,
+    val folderId: String?
+)
 class DocumentViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = DocumentRepository(AppDatabase.getInstance(application))
     private val storageManager = FileStorageManager(application)
@@ -50,10 +63,20 @@ class DocumentViewModel(application: Application) : AndroidViewModel(application
     private val docxExporter = DocxExporter()
     private val textExporter = TextExporter()
     private val ocrEngine = OcrEngineProvider.get(application)
+    private val appSettings = AppSettings(application)
     private val ocrJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
+    private var searchJob: Job? = null
     val vaultManager = VaultManager(application)
     val searchQuery = MutableStateFlow("")
     val selectedCategory = MutableStateFlow(CategoryFilter.ALL)
+    val selectedFolderId = MutableStateFlow<String?>(null)
+    val folders = repository.getAllFolders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val searchResults = MutableStateFlow<List<Document>>(emptyList())
+    val ocrLanguage = appSettings.ocrLanguage.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        OcrLanguages.ENGLISH
+    )
     val isExporting = MutableStateFlow(false)
     val exportProgress = MutableStateFlow(0f)
     val lastExportedUri = MutableStateFlow<Uri?>(null)
@@ -62,18 +85,19 @@ class DocumentViewModel(application: Application) : AndroidViewModel(application
     private val rawVaultDocs = repository.getVaultDocuments()
     val allNotes = repository.getAllNotes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val documents: StateFlow<List<Document>> = combine(
-        rawPublicDocs,
-        rawVaultDocs,
-        searchQuery,
-        selectedCategory,
-        vaultManager.isUnlocked
-    ) { pubDocs, vDocs, query, cat, unlocked ->
-        val sourceList = if (cat == CategoryFilter.VAULT) {
-            if (unlocked) vDocs else emptyList()
-        } else {
-            pubDocs
+        combine(rawPublicDocs, rawVaultDocs, vaultManager.isUnlocked) { pubDocs, vDocs, unlocked ->
+            pubDocs to if (unlocked) vDocs else emptyList()
+        },
+        combine(searchQuery, searchResults, selectedCategory, selectedFolderId) { query, matches, cat, folderId ->
+            SearchFilters(query, matches, cat, folderId)
         }
-        var filtered = when (cat) {
+    ) { source, filters ->
+        val sourceList = if (filters.category == CategoryFilter.VAULT) {
+            source.second
+        } else {
+            source.first
+        }
+        var filtered = when (filters.category) {
             CategoryFilter.ALL -> sourceList
             CategoryFilter.DOCUMENTS -> sourceList.filter { it.type == DocumentType.DOCUMENT || it.type == DocumentType.WHITEBOARD }
             CategoryFilter.RECEIPTS -> sourceList.filter { it.type == DocumentType.RECEIPT }
@@ -82,13 +106,12 @@ class DocumentViewModel(application: Application) : AndroidViewModel(application
             CategoryFilter.FAVORITES -> sourceList.filter { it.isFavorite }
             CategoryFilter.VAULT -> sourceList
         }
-        if (query.isNotBlank()) {
-            val q = query.trim().lowercase()
-            filtered = filtered.filter { doc ->
-                doc.title.lowercase().contains(q) ||
-                doc.tags.any { it.lowercase().contains(q) } ||
-                doc.type.name.lowercase().contains(q)
-            }
+        if (filters.query.isNotBlank()) {
+            val matchIds = filters.matches.map { it.id }.toSet()
+            filtered = filtered.filter { it.id in matchIds }
+        }
+        if (filters.folderId != null) {
+            filtered = filtered.filter { it.folderId == filters.folderId }
         }
         filtered
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -102,6 +125,59 @@ class DocumentViewModel(application: Application) : AndroidViewModel(application
     }
     fun setSearchQuery(query: String) {
         searchQuery.value = query
+        searchJob?.cancel()
+        if (query.isBlank()) {
+            searchResults.value = emptyList()
+            return
+        }
+        searchJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(200)
+            val matches = repository.searchDocumentsAndPages(query.trim())
+            searchResults.value = matches
+        }
+    }
+    fun setOcrLanguage(language: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            appSettings.setOcrLanguage(language)
+        }
+    }
+    fun setFolderFilter(folderId: String?) {
+        selectedFolderId.value = folderId
+    }
+    fun createFolder(name: String, colorHex: String = "#0284C7", iconName: String = "folder") {
+        if (name.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.insertFolder(
+                Folder(
+                    id = UUID.randomUUID().toString(),
+                    name = name.trim(),
+                    colorHex = colorHex,
+                    iconName = iconName
+                )
+            )
+        }
+    }
+    fun createFolder(folder: Folder) {
+        viewModelScope.launch(Dispatchers.IO) { repository.insertFolder(folder) }
+    }
+    fun updateFolder(folder: Folder) {
+        viewModelScope.launch(Dispatchers.IO) { repository.updateFolder(folder) }
+    }
+    fun updateFolder(documentId: String, folderId: String?) {
+        viewModelScope.launch(Dispatchers.IO) { repository.updateFolder(documentId, folderId) }
+    }
+    fun deleteFolder(folderId: String) {
+        viewModelScope.launch(Dispatchers.IO) { repository.deleteFolder(folderId) }
+        if (selectedFolderId.value == folderId) selectedFolderId.value = null
+    }
+    fun assignFolder(documentId: String, folderId: String?) {
+        viewModelScope.launch(Dispatchers.IO) { repository.assignFolder(documentId, folderId) }
+    }
+    fun updateTags(documentId: String, tags: List<String>) {
+        viewModelScope.launch(Dispatchers.IO) { repository.updateDocumentTags(documentId, tags) }
+    }
+    fun clearFolderAssignments(folderId: String) {
+        viewModelScope.launch(Dispatchers.IO) { repository.clearFolderAssignments(folderId) }
     }
     fun loadDocument(docId: String) {
         viewModelScope.launch {
@@ -123,12 +199,13 @@ class DocumentViewModel(application: Application) : AndroidViewModel(application
         if (pending.isEmpty()) return
         ocrJobs.remove(docId)?.cancel()
         ocrJobs[docId] = viewModelScope.launch {
+            val language = appSettings.ocrLanguage.first()
             for (page in pending) {
                 val bitmap = kotlinx.coroutines.withContext(Dispatchers.IO) {
                     BitmapFactory.decodeFile(page.processedPath)
                 } ?: continue
                 val result = try {
-                    ocrEngine.recognizeText(bitmap)
+                    ocrEngine.recognizeText(bitmap, language)
                 } catch (_: Throwable) {
                     bitmap.recycle()
                     continue
@@ -218,6 +295,28 @@ class DocumentViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             repository.updatePage(updated)
             currentPages.value = currentPages.value.map { if (it.id == pageId) updated else it }
+        }
+    }
+    fun rerunPageOcr(pageId: String) {
+        val page = currentPages.value.find { it.id == pageId } ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val bitmap = BitmapFactory.decodeFile(page.processedPath) ?: return@launch
+            try {
+                val language = appSettings.ocrLanguage.first()
+                val result = ocrEngine.recognizeText(bitmap, language)
+                val updated = page.copy(
+                    ocrText = result.fullText,
+                    ocrConfidence = result.confidence
+                )
+                repository.updatePage(updated)
+                withContext(Dispatchers.Main) {
+                    currentPages.value = currentPages.value.map {
+                        if (it.id == pageId) updated else it
+                    }
+                }
+            } finally {
+                if (!bitmap.isRecycled) bitmap.recycle()
+            }
         }
     }
     fun exportPdf(
