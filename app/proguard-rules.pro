@@ -8,3 +8,10 @@
 -dontwarn org.apache.commons.logging.**
 -dontwarn javax.imageio.**
 -dontwarn com.gemalto.jp2.**
+
+-keep class org.opencv.** { *; }
+-dontwarn org.opencv.**
+-keep class com.googlecode.tesseract.android.** { *; }
+-dontwarn com.googlecode.tesseract.android.**
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.zxing.**

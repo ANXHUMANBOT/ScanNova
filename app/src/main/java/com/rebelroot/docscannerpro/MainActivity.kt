@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -36,7 +37,10 @@ class MainActivity : ComponentActivity() {
         setTheme(R.style.Theme_Scanova)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        check(OpenCVLoader.initLocal()) { "OpenCV failed to initialize" }
+        val openCvLoaded = OpenCVLoader.initLocal()
+        if (!openCvLoaded) {
+            Log.e("ScanNova", "OpenCV failed to initialize")
+        }
         com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(applicationContext)
         consumeQuickMode(intent)
         maybeShowQuickAccessNotification()

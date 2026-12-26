@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Scanova" parent="android:Theme.DeviceDefault">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/scanova_window_background</item>
+        <item name="android:statusBarColor">@color/scanova_window_background</item>
+        <item name="android:navigationBarColor">@color/scanova_starting_navigation_bar</item>
+        <item name="android:windowLightStatusBar">@bool/scanova_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/scanova_light_system_bars</item>
+    </style>
+
+    <style name="Theme.Scanova.Starting" parent="Theme.Scanova">
+        <item name="android:windowBackground">@drawable/scanova_starting_background</item>
+    </style>
+</resources>

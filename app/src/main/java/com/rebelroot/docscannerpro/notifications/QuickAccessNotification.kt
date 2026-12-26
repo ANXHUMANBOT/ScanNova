@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.rebelroot.docscannerpro.MainActivity
 import com.rebelroot.docscannerpro.R
@@ -27,16 +28,18 @@ object QuickAccessNotification {
 
     fun show(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_ID,
-                "Quick access",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "Shortcuts for scanning and QR tools"
-                setShowBadge(false)
-            }
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    "Quick access",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = "Shortcuts for scanning and QR tools"
+                    setShowBadge(false)
+                }
+            )
+        }
 
         val contentIntent = PendingIntent.getActivity(
             context,
