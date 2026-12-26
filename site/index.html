@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>ScanNova — Offline document scanner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111827;
+      color: #f3f4f6;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; line-height: 1.6; }
+    main { width: min(960px, calc(100% - 2rem)); margin: 0 auto; }
+    header { padding: 5rem 0 3rem; }
+    h1 { margin: 0; font-size: clamp(2.5rem, 8vw, 4rem); line-height: 1.1; }
+    h2 { margin-top: 3rem; }
+    p, li { color: #cbd5e1; }
+    a { color: #93c5fd; }
+    .lead { max-width: 42rem; font-size: 1.2rem; }
+    .button {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: .8rem 1.2rem;
+      border-radius: .6rem;
+      background: #2563eb;
+      color: white;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .screenshots { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+    figure { margin: 0; }
+    figure img { display: block; width: 100%; height: auto; border: 1px solid #334155; border-radius: .75rem; }
+    figcaption { padding-top: .5rem; color: #cbd5e1; }
+    code { color: #bfdbfe; }
+    footer { margin-top: 4rem; padding: 2rem 0; border-top: 1px solid #334155; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>ScanNova</h1>
+      <p class="lead">An offline Android document scanner. Capture, organize, search with on-device OCR, and export documents from your device. No account or cloud upload.</p>
+      <p><a class="button" href="ScanNova.apk" download>Download arm64-v8a debug APK</a></p>
+      <p>This is a debug build for local installation, not a production release.</p>
+    </header>
+
+    <section aria-labelledby="features">
+      <h2 id="features">Scan and organize privately</h2>
+      <p>Scan pages or import photos and PDFs, adjust and enhance images, recognize English or Hindi text on-device, and export searchable PDFs and other formats.</p>
+      <div class="screenshots">
+        <figure>
+          <img src="images/01-library.png" alt="ScanNova document library">
+          <figcaption>Document library</figcaption>
+        </figure>
+        <figure>
+          <img src="images/02-scanner.png" alt="ScanNova camera scanner">
+          <figcaption>Camera scanner</figcaption>
+        </figure>
+        <figure>
+          <img src="images/03-favorites.png" alt="ScanNova favorites">
+          <figcaption>Favorites</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="install">
+      <h2 id="install">Install on Android</h2>
+      <ol>
+        <li>Download the arm64-v8a debug APK to your Android device.</li>
+        <li>Open the downloaded APK. If prompted, allow your browser or file manager to install unknown apps, then confirm installation.</li>
+        <li>Alternatively, connect an Android device with USB debugging enabled and run <code>adb install -r ScanNova.apk</code>.</li>
+      </ol>
+      <p>Android package ID: <code>com.scanova.app</code>. This APK targets arm64-v8a devices.</p>
+    </section>
+
+    <footer>
+      <p>ScanNova processes scans and OCR on-device. The vault PIN is a SHA-256 hash and does not encrypt document files.</p>
+      <p><a href="https://github.com/ANXHUMANBOT/ScanNova">Source code and project details</a></p>
+    </footer>
+  </main>
+</body>
+</html>

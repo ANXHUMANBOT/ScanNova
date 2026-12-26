@@ -10,6 +10,9 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+/app/build
+*.apk
+!site/ScanNova.apk
 /captures
 .externalNativeBuild
 .cxx

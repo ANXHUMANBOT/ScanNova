@@ -28,24 +28,46 @@ These repository screenshots show the library, scanner, and favorites in an earl
 | :---: | :---: | :---: |
 | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01-library.png" alt="Document library empty state" width="220"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02-scanner.png" alt="Scanner viewfinder and capture controls" width="220"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03-favorites.png" alt="Favorites empty state" width="220"> |
 
-## Install and build on Windows
+## Install and build
 
-You’ll need Android Studio, JDK 21 for the Gradle daemon, and Android SDK Platform 36. ScanNova runs on Android 7.0 (API 24) and later. The first build needs network access to resolve the Gradle distribution and project dependencies.
+You’ll need Android Studio, JDK 21 for the Gradle daemon, and Android SDK Platform 36. ScanNova runs on Android 7.0 (API 24) and later. The first build needs network access to resolve the Gradle distribution and project dependencies. Open the cloned folder in Android Studio and sync the project, or use the Gradle wrapper from a terminal.
 
-```powershell
+Set `sdk.dir` in the untracked `local.properties` file to your Android SDK location if Android Studio has not already configured it:
+
+```properties
+sdk.dir=C:\\Users\\YOUR_NAME\\AppData\\Local\\Android\\Sdk
+```
+
+On macOS, the usual location is `/Users/YOUR_NAME/Library/Android/sdk`; on Linux, it is `/home/YOUR_NAME/Android/Sdk`. Use the actual SDK location configured on your machine.
+
+Clone the repository:
+
+```shell
 git clone https://github.com/ANXHUMANBOT/ScanNova.git
 cd ScanNova
+```
+
+Build and run the unit tests:
+
+```shell
+# Windows PowerShell
 .\gradlew.bat :app:assembleDebug
 .\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:assembleRelease
+
+# macOS / Linux
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleRelease
 ```
 
-Open the cloned folder in Android Studio, sync the project, select the **app** configuration and an emulator or phone, then click **Run**. With Android SDK Platform-Tools on your PATH, you can also install the universal debug APK on a connected device.
+The universal debug APK is at `app/build/outputs/apk/debug/app-universal-debug.apk`. With Android SDK Platform-Tools on your PATH and a device connected, install it with:
 
-```powershell
-adb install -r .\app\build\outputs\apk\debug\app-universal-debug.apk
+```shell
+adb install -r app/build/outputs/apk/debug/app-universal-debug.apk
 ```
 
-The application ID is `com.scanova.app`. Android installs it alongside the upstream app. Scans and settings stored in the upstream app’s private storage stay with that installation.
+Release APKs are under `app/build/outputs/apk/release/`. They are signed with the debug keystore and are for local installation only, not production distribution. The application ID is `com.scanova.app`; Android installs ScanNova alongside the upstream app.
 
 ## Technology and architecture
 
@@ -63,7 +85,7 @@ The `app` module is organized into `ui/` and `core/` under the original Kotlin n
 
 ScanNova does not request the Internet permission and has no account, cloud sync, advertising, or analytics service. Capture, processing, OCR, and library search happen on the device. Camera access enables capture, and optional notifications expose shortcuts to scanner modes. Android sharing and printing can hand documents off to other apps at your direction.
 
-The vault gates access in the app with a PIN. It does not encrypt the underlying document files. See the [security policy](SECURITY.md) for reporting concerns.
+The vault PIN is stored as a SHA-256 hash; this verifies the PIN but does not encrypt the underlying document files. English and Hindi OCR models are bundled under `app/src/main/assets/tessdata/` and copied to the app-private `files/tesseract/tessdata/` directory on first use. Choose the OCR language in Settings. See the [security policy](SECURITY.md) for reporting concerns.
 
 ## Attribution and license
 
