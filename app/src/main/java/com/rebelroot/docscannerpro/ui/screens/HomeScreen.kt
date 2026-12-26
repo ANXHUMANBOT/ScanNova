@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -86,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.rebelroot.docscannerpro.core.model.Document
 import com.rebelroot.docscannerpro.core.model.DocumentType
+import com.rebelroot.docscannerpro.core.model.Folder
 import com.rebelroot.docscannerpro.ui.viewmodel.CategoryFilter
 import com.rebelroot.docscannerpro.ui.viewmodel.DocumentViewModel
 import com.rebelroot.docscannerpro.ui.viewmodel.ScanMode
@@ -111,6 +113,8 @@ fun HomeScreen(
     onImportPdfs: (List<Uri>) -> Unit
 ) {
     val documents by viewModel.documents.collectAsState()
+    val folders by viewModel.folders.collectAsState()
+    val selectedFolderId by viewModel.selectedFolderId.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
     val isVaultUnlocked by viewModel.vaultManager.isUnlocked.collectAsState()
@@ -120,6 +124,9 @@ fun HomeScreen(
     var showPinDialog by remember { mutableStateOf(false) }
     var renameDocTarget by remember { mutableStateOf<Document?>(null) }
     var renameText by remember { mutableStateOf("") }
+    var showNewFolderDialog by remember { mutableStateOf(false) }
+    var folderName by remember { mutableStateOf("") }
+    var folderToDelete by remember { mutableStateOf<Folder?>(null) }
     var sortMode by remember { mutableStateOf(LibrarySort.RECENT) }
     var viewMode by remember { mutableStateOf(LibraryView.LIST) }
 
@@ -140,7 +147,8 @@ fun HomeScreen(
         }
     }
 
-    val title = when (selectedCategory) {
+    val selectedFolder = folders.find { it.id == selectedFolderId }
+    val title = selectedFolder?.name ?: when (selectedCategory) {
         CategoryFilter.ALL, CategoryFilter.DOCUMENTS -> "Documents"
         CategoryFilter.RECEIPTS -> "Receipts"
         CategoryFilter.ID_CARDS -> "IDs & Cards"
@@ -217,7 +225,7 @@ fun HomeScreen(
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                         .testTag("search_bar"),
                     singleLine = true,
-                    placeholder = { Text("Search your documents") },
+                    placeholder = { Text("Search titles, tags, and recognized text") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
@@ -248,6 +256,52 @@ fun HomeScreen(
                     else viewModel.setCategory(category)
                 }
             )
+
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                item {
+                    FilterChip(
+                        selected = selectedFolderId == null,
+                        onClick = { viewModel.setFolderFilter(null) },
+                        label = { Text("All folders") },
+                        modifier = Modifier.testTag("folder_filter_all")
+                    )
+                }
+                items(folders, key = { it.id }) { folder ->
+                    FilterChip(
+                        selected = selectedFolderId == folder.id,
+                        onClick = { viewModel.setFolderFilter(folder.id) },
+                        label = { Text(folder.name) },
+                        modifier = Modifier.testTag("folder_filter_${folder.id}")
+                    )
+                }
+                item {
+                    OutlinedButton(
+                        onClick = { folderName = ""; showNewFolderDialog = true },
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Text("New folder")
+                    }
+                }
+                if (selectedFolder != null) {
+                    item {
+                        IconButton(
+                            onClick = { folderToDelete = selectedFolder },
+                            modifier = Modifier.testTag("btn_delete_selected_folder")
+                        ) {
+                            Icon(
+                                Icons.Default.DeleteOutline,
+                                contentDescription = "Delete folder",
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -371,6 +425,54 @@ fun HomeScreen(
                 }) { Text("Continue") }
             },
             dismissButton = { TextButton(onClick = { showPinDialog = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showNewFolderDialog) {
+        AlertDialog(
+            onDismissRequest = { showNewFolderDialog = false },
+            title = { Text("New folder") },
+            text = {
+                OutlinedTextField(
+                    value = folderName,
+                    onValueChange = { folderName = it },
+                    singleLine = true,
+                    label = { Text("Folder name") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.createFolder(folderName)
+                        showNewFolderDialog = false
+                    },
+                    enabled = folderName.isNotBlank()
+                ) { Text("Create") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewFolderDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    folderToDelete?.let { folder ->
+        AlertDialog(
+            onDismissRequest = { folderToDelete = null },
+            title = { Text("Delete folder?") },
+            text = { Text("Documents in “${folder.name}” will remain in your library without a folder.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteFolder(folder.id)
+                        folderToDelete = null
+                    },
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Delete folder") }
+            },
+            dismissButton = {
+                TextButton(onClick = { folderToDelete = null }) { Text("Cancel") }
+            }
         )
     }
 

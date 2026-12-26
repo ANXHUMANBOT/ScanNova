@@ -85,6 +85,7 @@ import com.rebelroot.docscannerpro.core.export.PdfPageSize
 import com.rebelroot.docscannerpro.core.export.PdfQuality
 import com.rebelroot.docscannerpro.core.model.Document
 import com.rebelroot.docscannerpro.core.model.DocumentType
+import com.rebelroot.docscannerpro.core.model.Folder
 import com.rebelroot.docscannerpro.core.ocr.DocumentUnderstanding
 import com.rebelroot.docscannerpro.ui.viewmodel.DocumentViewModel
 import org.json.JSONObject
@@ -105,6 +106,7 @@ fun DocumentDetailScreen(
     val context = LocalContext.current
     val doc by viewModel.currentDocument.collectAsState()
     val pages by viewModel.currentPages.collectAsState()
+    val folders by viewModel.folders.collectAsState()
     val isExporting by viewModel.isExporting.collectAsState()
     var activePageIndex by remember { mutableStateOf(0) }
     var showExportSheet by remember { mutableStateOf(false) }
@@ -313,6 +315,13 @@ fun DocumentDetailScreen(
                     }
                 }
             }
+            item {
+                OrganizeCard(
+                    document = currentDoc,
+                    folders = folders,
+                    viewModel = viewModel
+                )
+            }
             activePage?.let { page ->
                 if (!page.structuredJson.isNullOrBlank()) {
                     item {
@@ -426,6 +435,97 @@ fun DocumentDetailScreen(
         )
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OrganizeCard(
+    document: Document,
+    folders: List<Folder>,
+    viewModel: DocumentViewModel
+) {
+    var selectedFolderId by remember(document.id, document.folderId) {
+        mutableStateOf(document.folderId)
+    }
+    var folderName by remember(document.id) { mutableStateOf("") }
+    var tagsText by remember(document.id, document.tags) {
+        mutableStateOf(document.tags.joinToString(", "))
+    }
+
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Organize", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        selected = selectedFolderId == null,
+                        onClick = {
+                            selectedFolderId = null
+                            viewModel.assignFolder(document.id, null)
+                        },
+                        label = { Text("None") }
+                    )
+                }
+                items(folders, key = { it.id }) { folder ->
+                    FilterChip(
+                        selected = selectedFolderId == folder.id,
+                        onClick = {
+                            selectedFolderId = folder.id
+                            viewModel.assignFolder(document.id, folder.id)
+                        },
+                        label = { Text(folder.name) }
+                    )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = folderName,
+                    onValueChange = { folderName = it },
+                    label = { Text("New folder") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedButton(
+                    onClick = {
+                        viewModel.createFolder(folderName)
+                        folderName = ""
+                    },
+                    enabled = folderName.isNotBlank()
+                ) {
+                    Text("Create")
+                }
+            }
+            OutlinedTextField(
+                value = tagsText,
+                onValueChange = { tagsText = it },
+                label = { Text("Tags (comma-separated)") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2
+            )
+            Button(
+                onClick = {
+                    viewModel.updateTags(
+                        document.id,
+                        tagsText.split(',').map(String::trim).filter(String::isNotEmpty)
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Save tags")
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportBottomSheet(

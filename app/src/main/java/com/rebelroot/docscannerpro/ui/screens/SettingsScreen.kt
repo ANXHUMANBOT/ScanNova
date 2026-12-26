@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SdStorage
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.AlertDialog
@@ -29,6 +30,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rebelroot.docscannerpro.BuildConfig
 import com.rebelroot.docscannerpro.R
+import com.rebelroot.docscannerpro.core.OcrLanguages
 import com.rebelroot.docscannerpro.ui.viewmodel.DocumentViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +68,7 @@ fun SettingsScreen(
     onBack: () -> Unit
 ) {
     val storageBytes by viewModel.storageBytes.collectAsState()
+    val ocrLanguage by viewModel.ocrLanguage.collectAsState()
     val storageMb = String.format("%.2f MB", storageBytes.toDouble() / (1024 * 1024))
     var showPinChangeDialog by remember { mutableStateOf(false) }
     var showLicensesDialog by remember { mutableStateOf(false) }
@@ -127,6 +131,42 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.TextSnippet, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text("Text recognition", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            "Choose the language used for text recognition.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(OcrLanguages.ENGLISH, OcrLanguages.HINDI).forEach { language ->
+                                FilterChip(
+                                    selected = ocrLanguage == language,
+                                    onClick = { viewModel.setOcrLanguage(language) },
+                                    label = { Text(OcrLanguages.label(language)) }
+                                )
+                            }
+                        }
+                        FilterChip(
+                            selected = ocrLanguage == OcrLanguages.ENGLISH_AND_HINDI,
+                            onClick = { viewModel.setOcrLanguage(OcrLanguages.ENGLISH_AND_HINDI) },
+                            label = { Text(OcrLanguages.label(OcrLanguages.ENGLISH_AND_HINDI)) }
+                        )
+                    }
+                }
+            }
+            item {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -173,9 +213,9 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (viewModel.vaultManager.isPinSet())
-                                "Vault is protected with a SHA-256 encrypted PIN."
+                                "A PIN hash hides vault documents inside the app. The files themselves are not encrypted."
                             else
-                                "Set a PIN to lock confidential documents inside your secure private vault.",
+                                "Set a PIN to hide confidential documents inside the app. This does not encrypt the files on disk.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline
                         )

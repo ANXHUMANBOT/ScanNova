@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -38,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rebelroot.docscannerpro.core.OcrLanguages
 import com.rebelroot.docscannerpro.ui.viewmodel.DocumentViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,6 +51,7 @@ fun OcrEditorScreen(
 ) {
     val context = LocalContext.current
     val pages by viewModel.currentPages.collectAsState()
+    val ocrLanguage by viewModel.ocrLanguage.collectAsState()
     val page = pages.find { it.id == pageId }
     var textContent by remember(page?.ocrText) { mutableStateOf(page?.ocrText ?: "") }
     Scaffold(
@@ -87,6 +90,19 @@ fun OcrEditorScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("Edit the text recognized from this page.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Current language: ${OcrLanguages.label(ocrLanguage)}",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedButton(
+                onClick = { viewModel.rerunPageOcr(pageId) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                enabled = page != null
+            ) {
+                Text("Recognize again")
+            }
             OutlinedTextField(
                 value = textContent,
                 onValueChange = { textContent = it },
