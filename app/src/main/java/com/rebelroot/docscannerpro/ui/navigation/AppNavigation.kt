@@ -42,6 +42,7 @@ import com.rebelroot.docscannerpro.R
 import com.rebelroot.docscannerpro.ui.screens.DocumentDetailScreen
 import com.rebelroot.docscannerpro.ui.screens.FilterAndEditScreen
 import com.rebelroot.docscannerpro.ui.screens.HomeScreen
+import com.rebelroot.docscannerpro.ui.screens.ImportReviewScreen
 import com.rebelroot.docscannerpro.ui.screens.ManualCropScreen
 import com.rebelroot.docscannerpro.ui.screens.NotesScreen
 import com.rebelroot.docscannerpro.ui.screens.PdfToolScreen
@@ -58,6 +59,7 @@ sealed class Screen(val route: String) {
         fun createRoute(mode: ScanMode) = "scanner/${mode.name}"
     }
     data object ManualCrop : Screen("manual_crop")
+    data object ImportReview : Screen("import_review")
     data object FilterEdit : Screen("filter_edit")
     data object Detail : Screen("detail/{docId}") {
         fun createRoute(docId: String) = "detail/$docId"
@@ -117,15 +119,11 @@ fun AppNavigation(
     }
     fun importImages(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        // Switch mode and enter the scanner FIRST: setScanMode() resets the
-        // processing state, so it must run before the import coroutine starts.
-        // The scanner gives visible progress and error banners during import.
-        scanViewModel.setScanMode(ScanMode.DOCUMENT)
-        navController.navigate(Screen.Scanner.createRoute(ScanMode.DOCUMENT))
+        scanViewModel.beginImportSession()
+        navController.navigate(Screen.ImportReview.route)
         scanViewModel.importImages(uris) { drafts ->
             if (drafts.size == 1) {
-                // Single image behaves like a captured page: open the crop editor.
-                scanViewModel.editPage(drafts.first())
+                scanViewModel.openImportedPage(drafts.first())
                 navController.navigate(Screen.ManualCrop.route)
             }
         }
@@ -133,11 +131,11 @@ fun AppNavigation(
 
     fun importPdfs(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        scanViewModel.setScanMode(ScanMode.DOCUMENT)
-        navController.navigate(Screen.Scanner.createRoute(ScanMode.DOCUMENT))
+        scanViewModel.beginImportSession()
+        navController.navigate(Screen.ImportReview.route)
         scanViewModel.importPdfs(uris) { drafts ->
             if (drafts.size == 1) {
-                scanViewModel.editPage(drafts.first())
+                scanViewModel.openImportedPage(drafts.first())
                 navController.navigate(Screen.ManualCrop.route)
             }
         }
@@ -188,6 +186,21 @@ fun AppNavigation(
                 viewModel = scanViewModel,
                 onBack = { navController.popBackStack() },
                 onProceedToFilter = { navController.navigate(Screen.FilterEdit.route) }
+            )
+        }
+        composable(Screen.ImportReview.route) {
+            ImportReviewScreen(
+                viewModel = scanViewModel,
+                onClose = { navController.popBackStack() },
+                onOpenPage = { draft ->
+                    scanViewModel.openImportedPage(draft)
+                    navController.navigate(Screen.ManualCrop.route)
+                },
+                onSaved = { docId ->
+                    navController.navigate(Screen.Detail.createRoute(docId)) {
+                        popUpTo(Screen.Home.route)
+                    }
+                }
             )
         }
         composable(Screen.FilterEdit.route) {

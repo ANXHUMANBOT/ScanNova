@@ -166,7 +166,7 @@ fun ScannerScreen(
         if (uris.isNotEmpty()) {
             viewModel.importImages(uris) { drafts ->
                 if (drafts.size == 1) {
-                    viewModel.editPage(drafts.first())
+                    viewModel.openImportedPage(drafts.first())
                     onNavigateToCrop()
                 }
             }
@@ -179,7 +179,7 @@ fun ScannerScreen(
         if (uris.isNotEmpty()) {
             viewModel.importPdfs(uris) { drafts ->
                 if (drafts.size == 1) {
-                    viewModel.editPage(drafts.first())
+                    viewModel.openImportedPage(drafts.first())
                     onNavigateToCrop()
                 }
             }

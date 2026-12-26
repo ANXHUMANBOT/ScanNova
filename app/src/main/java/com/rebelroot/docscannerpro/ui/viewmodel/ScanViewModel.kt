@@ -84,7 +84,7 @@ data class QrResult(
  * session JPEG pair ([sessionOrigPath]/[sessionProcPath]); both are evicted
  * from memory right after persist so multi-page sessions (imports of dozens
  * of photos) stay within the heap budget. Bitmaps are reloaded on demand by
- * [ScanViewModel.editPage] / save.
+ * [ScanViewModel.openImportedPage] / save.
  */
 data class ScannedPageDraft(
     val id: String = UUID.randomUUID().toString(),
@@ -115,6 +115,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
     private var lastAutoCaptureAtMillis: Long = 0L
     private var lastQrRawValue: String? = null
     private var lastQrAtMillis: Long = 0L
+    private var sessionGeneration = 0
 
     val scanMode = MutableStateFlow(ScanMode.DOCUMENT)
     val idCardSide = MutableStateFlow(IdCardSide.FRONT)
@@ -166,6 +167,20 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    fun beginImportSession() {
+        sessionGeneration++
+        capturedPages.value.forEach { draft ->
+            draft.originalBitmap?.let { if (!it.isRecycled) it.recycle() }
+            draft.processedBitmap?.let { if (!it.isRecycled) it.recycle() }
+            draft.thumbnail?.let { if (!it.isRecycled) it.recycle() }
+        }
+        capturedPages.value = emptyList()
+        editingPage.value = null
+        clearSessionFiles()
+        setScanMode(ScanMode.DOCUMENT)
+        guidanceMessage.value = "Opening imported pages…"
     }
 
     fun setCaptureFailed(message: String) {
@@ -420,6 +435,10 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun editPage(draft: ScannedPageDraft) {
         if (isProcessing.value) return
+        openImportedPage(draft)
+    }
+
+    fun openImportedPage(draft: ScannedPageDraft) {
         editingPage.value = draft
         isProcessing.value = true
         viewModelScope.launch(Dispatchers.Default) {
@@ -954,6 +973,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Pages survive process death: JPEG copies in cache, restored on next launch. */
     private fun restoreSessionIfNeeded() {
+        val generation = sessionGeneration
         val files = sessionDirectory.listFiles().orEmpty()
         if (files.isEmpty()) return
         viewModelScope.launch(Dispatchers.Default) {
@@ -974,6 +994,12 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (drafts.isNotEmpty()) {
                 withContext(Dispatchers.Main) {
+                    if (generation != sessionGeneration) {
+                        drafts.forEach { draft ->
+                            draft.thumbnail?.let { if (!it.isRecycled) it.recycle() }
+                        }
+                        return@withContext
+                    }
                     capturedPages.value = drafts
                     guidanceMessage.value = "Restored ${drafts.size} unsaved page(s)"
                 }
